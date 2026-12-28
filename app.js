@@ -1146,7 +1146,7 @@ const GM_LEVELS=[
 ];
 const gmBucket=n=> n>=10?4 : n>=5?3 : n>=2?2 : n>=1?1 : 0;
 const gmPrefBucket=n=> n>=50?4 : n>=20?3 : n>=5?2 : n>=1?1 : 0;
-const GM={ list:[], byCode:{}, byPref:{}, tab:"すべて", note:"" };
+const GM={ list:[], byCode:{}, byPref:{}, note:"" };
 
 function gmParseYM(s){ const m=String(s||"").match(/(\d{4})\D+(\d{1,2})/); return m?new Date(+m[1], +m[2]-1, 1):null; }
 function gmFmtYM(d){ return d?`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}`:""; }
@@ -1182,7 +1182,7 @@ async function loadGourmet(){
   GM.note = noMap ? `地図に載せられなかったお店が ${noMap} 軒あります（都道府県名・市区町村名を確認してください）。` : "";
 
   if(!GM.list.length){ document.getElementById("gm-hero").innerHTML=errBox("まだ記録がありません。"); return; }
-  gmRenderHero(); gmRenderTabs(); gmRenderRank(); gmRenderGenre();
+  gmRenderHero(); gmRenderYears();
   if(KK.mode==="gourmet" && KK.ready){ kkRenderNation(); if(document.getElementById("kk-svg")) kkRenderPref(); }
 }
 
@@ -1203,80 +1203,24 @@ function gmGenreStats(){
   return Object.values(m).sort((a,b)=>b.n-a.n);
 }
 
-/* よく食べるジャンル TOP10。それより下のジャンルは「その他」にまとめる（タブもグラフも同じ分け方） */
-const GM_TOP = 10, GM_OTHER = "その他";
-function gmTopGenres(){
-  /* 軒数の多い順。同じ軒数なら評価の平均が高い順 */
-  return gmGenreStats().sort((a,b)=>b.n-a.n || (b.rn?b.sum/b.rn:0)-(a.rn?a.sum/a.rn:0)).slice(0,GM_TOP).map(s=>s.g);
-}
-/* そのお店がタブ t に入るか */
-function gmInTab(r, t){ return t==="すべて" || r.genres.includes(t); }
-/* タブ：「すべて」とTOP10のジャンルはボタン。11位以下のジャンルも1つずつ、最後の「ほかのジャンル」から選べる（まとめない） */
-function gmRenderTabs(){
-  const top=gmTopGenres(), rated=GM.list.filter(r=>r.my!=null);
-  const rest=gmGenreStats().filter(s=>s.rn>0 && !top.includes(s.g)).sort((a,b)=>b.rn-a.rn || a.g.localeCompare(b.g,"ja"));
-  const all=["すべて", ...top, ...rest.map(s=>s.g)];
-  if(!all.includes(GM.tab)) GM.tab="すべて";
-  const inRest=rest.some(s=>s.g===GM.tab);
-  const cnt=t=>rated.filter(r=>gmInTab(r,t)).length;
-  const box=document.getElementById("gm-tabs");
-  box.classList.add("gm-tabs-scroll");
-  box.innerHTML=["すべて", ...top].map(t=>
-    `<button type="button" class="day-tab${t===GM.tab?" active":""}" data-t="${escHtml(t)}">${escHtml(t)}<small>${cnt(t)}</small></button>`).join("")
-    + (rest.length ? `<label class="day-tab gm-tab-more${inRest?" active":""}"><span>${inRest?escHtml(GM.tab):"ほかのジャンル"}</span>${inRest?`<small>${cnt(GM.tab)}</small>`:`<small>${rest.length}種</small>`}
-        <select aria-label="ほかのジャンルを選ぶ"><option value="">ほかのジャンル（${rest.length}種）</option>${rest.map(s=>`<option value="${escHtml(s.g)}"${s.g===GM.tab?" selected":""}>${escHtml(s.g)}（${s.rn}）</option>`).join("")}</select></label>` : "");
-  box.querySelectorAll("button.day-tab").forEach(b=>b.onclick=()=>gmSelectTab(b.dataset.t));
-  const sel=box.querySelector("select"); if(sel) sel.onchange=e=>{ if(e.target.value) gmSelectTab(e.target.value); };
-}
-function gmSelectTab(t, scroll){
-  GM.tab=t;
-  gmRenderTabs(); gmRenderRank();
-  const box=document.getElementById("gm-tabs"), on=box.querySelector(".day-tab.active");
-  if(on) box.scrollTo({left: on.offsetLeft - box.clientWidth/2 + on.offsetWidth/2, behavior:"smooth"});
-  if(scroll) box.closest(".card-section").scrollIntoView({behavior:"smooth", block:"start"});
-}
-
-function gmShopHtml(r, rank){
-  const medal=["🥇","🥈","🥉"];
-  const pos = rank<3 ? `<span class="rk-medal" aria-label="${rank+1}位">${medal[rank]}</span>` : `${rank+1}`;
-  return `<div class="gm-row">
-    <div class="gm-pos">${pos}</div>
-    <div class="gm-main">
-      <div class="gm-title">${escHtml(r.name)}</div>
-      <div class="gm-meta">${escHtml([r.muni||r.pref, r.genres[0]].filter(Boolean).join("・"))}</div>
-    </div>
-    <div class="gm-score">${gmScore(r.my)}</div>
-  </div>`;
-}
 const gmScore=v=>v==null?"-":v.toFixed(1);     // 自分の評価（1桁）
 
-function gmRenderRank(){
-  const L=GM.list.filter(r=>r.my!=null && gmInTab(r, GM.tab))
-    .sort((a,b)=>b.my-a.my || (b.ym||0)-(a.ym||0)).slice(0,10);
-  document.getElementById("gm-rank").innerHTML = L.length ? L.map((r,i)=>gmShopHtml(r, i)).join("") : errBox("このジャンルの記録はまだありません。");
-}
-
-function gmRenderGenre(){
-  const top=gmTopGenres(), st=Object.fromEntries(gmGenreStats().map(x=>[x.g,x]));
-  const S=top.map(g=>({g, n:st[g].n}));
-  const others=GM.list.filter(r=>r.genres.length && !r.genres.some(g=>top.includes(g)));
-  if(others.length) S.push({g:GM_OTHER, n:others.length, kinds:new Set(others.flatMap(r=>r.genres)).size});
-  const max=Math.max(1,...S.map(s=>s.n));
-  const el=document.getElementById("gm-genre");
-  /* タップするとそのジャンルの評価ランキングへ */
-  /* その他は11位以下のジャンルを選ぶ欄を開く */
-  el.onclick=e=>{ const r=e.target.closest(".gm-genre[data-g]"); if(!r) return;
-    if(r.dataset.g!==GM_OTHER) return gmSelectTab(r.dataset.g, true);
-    const box=document.getElementById("gm-tabs"), sel=box.querySelector("select"); if(!sel) return;
-    box.closest(".card-section").scrollIntoView({behavior:"smooth", block:"start"});
-    box.scrollTo({left: box.scrollWidth, behavior:"smooth"});
-    setTimeout(()=>{ try{ sel.showPicker(); }catch(_){ sel.focus(); } }, 400); };
-  el.innerHTML=S.map((s,i)=>`
-    <div class="gm-genre${s.g===GM_OTHER?" other":""}" data-g="${escHtml(s.g)}" role="button" tabindex="0">
-      <span class="gm-genre-name">${s.g===GM_OTHER?"":`<b class="gm-genre-rk">${i+1}</b>`}${escHtml(s.g)}${s.kinds?`<small>${s.kinds}ジャンル</small>`:""}</span>
-      <span class="gm-genre-bar"><span style="width:${s.n/max*100}%"></span></span>
-      <span class="gm-genre-n">${s.n}</span>
-    </div>`).join("");
+/* 年ごとの訪問件数。記録のない年も0軒で並べる */
+function gmRenderYears(){
+  const n={}, ty=today0().getFullYear();
+  GM.list.forEach(r=>{ if(r.ym){ const y=r.ym.getFullYear(); n[y]=(n[y]||0)+1; } });
+  const el=document.getElementById("gm-years"), ys=Object.keys(n).map(Number);
+  if(!ys.length){ el.innerHTML=errBox("日付の入った記録がまだありません。"); return; }
+  const y1=Math.max(ty, ...ys), y0=Math.min(...ys), max=Math.max(...Object.values(n));
+  const noDate=GM.list.filter(r=>!r.ym).length;
+  let h="";
+  for(let y=y1;y>=y0;y--){ const v=n[y]||0;
+    h+=`<div class="mlist-row static">
+      <span class="mlist-name"><span class="mlist-m">${y}年</span>${v===max&&ys.length>1?"<em>最多</em>":""}</span>
+      <span class="mlist-bar gm"><span style="width:${v/max*100}%"></span></span>
+      <span class="mlist-val" style="min-width:56px">${nf(v)} 軒</span>
+    </div>`; }
+  el.innerHTML=h+(noDate?`<p class="kk-note-s">ほかに日付のない記録が${noDate}軒あります。</p>`:"");
 }
 
 /* 全国タイル（グルメ版）：都道府県ごとの軒数 */
