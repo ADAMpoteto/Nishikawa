@@ -1049,6 +1049,15 @@ function kkLv(code){
 }
 
 function kkRenderPref(){
+  const map=document.getElementById("kk-map"), old=map.querySelector(".kk-wait");
+  if(old) old.remove();
+  const wait=KK.mode==="gourmet" && GM.wait;
+  map.classList.toggle("waiting", !!wait);
+  if(wait){
+    ["kk-stats","kk-legend","kk-list"].forEach(id=>document.getElementById(id).innerHTML="");
+    map.insertAdjacentHTML("beforeend", `<div class="kk-wait">${escHtml(wait)}</div>`);
+    return;
+  }
   const real=KK.feats.filter(f=>f.real);
   const total=real.length;
   const count={}; kkLevels().forEach(l=>count[l.lv]=0);
@@ -1138,15 +1147,20 @@ const URL_GOURMET = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS5OcNhfxyK
 
 /* 市区町村の色分け（軒数）。経県値と見分けがつくよう、食べ物らしい橙系 */
 const GM_LEVELS=[
-  {lv:5, label:"30軒〜",  tag:"30軒〜",  note:"30軒以上", color:"#5e1a10"},
-  {lv:4, label:"10〜29軒",tag:"10〜29軒",note:"10〜29軒", color:"#ad3615"},
-  {lv:3, label:"5〜9軒",  tag:"5〜9軒",  note:"5〜9軒",   color:"#e06c2b"},
-  {lv:2, label:"2〜4軒",  tag:"2〜4軒",  note:"2〜4軒",   color:"#f5aa48"},
-  {lv:1, label:"1軒",     tag:"1軒",     note:"1軒",      color:"#fcd88f"},
+  {lv:5, label:"30軒〜",  tag:"30軒〜",  note:"30軒以上", color:"#c81e42"},
+  {lv:4, label:"10〜29軒",tag:"10〜29軒",note:"10〜29軒", color:"#f1542f"},
+  {lv:3, label:"5〜9軒",  tag:"5〜9軒",  note:"5〜9軒",   color:"#ff962b"},
+  {lv:2, label:"2〜4軒",  tag:"2〜4軒",  note:"2〜4軒",   color:"#ffca3a"},
+  {lv:1, label:"1軒",     tag:"1軒",     note:"1軒",      color:"#ffe993"},
   {lv:0, label:"0軒",     tag:"0軒",     note:"まだ食べていない", color:"#ffffff"}
 ];
 const gmBucket=n=> n>=30?5 : n>=10?4 : n>=5?3 : n>=2?2 : n>=1?1 : 0;
-const GM={ list:[], byCode:{}, byPref:{}, note:"" };
+/* wait：地図の代わりに出す文。データが届いたら空にする（届く前に「0軒」と見せないため） */
+const GM={ list:[], byCode:{}, byPref:{}, note:"", wait:"読み込み中…" };
+function gmRefreshMap(){
+  if(KK.mode!=="gourmet" || !KK.ready) return;
+  kkRenderNation(); if(document.getElementById("kk-svg")) kkRenderPref();
+}
 
 function gmParseYM(s){ const m=String(s||"").match(/(\d{4})\D+(\d{1,2})/); return m?new Date(+m[1], +m[2]-1, 1):null; }
 function gmFmtYM(d){ return d?`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,"0")}`:""; }
@@ -1155,7 +1169,7 @@ function gmFmtDate(r){ return r.dt?`${r.dt.getFullYear()}/${fmtMD(r.dt)}`:gmFmtY
 async function loadGourmet(){
   let rows=[];
   try{ rows=cleanRows((await fetchCSV(URL_GOURMET)).data); }
-  catch(e){ document.getElementById("gm-hero").innerHTML=errBox("食べログのデータを読み込めませんでした。"); return; }
+  catch(e){ document.getElementById("gm-hero").innerHTML=errBox("食べログのデータを読み込めませんでした。"); GM.wait="食べログのデータを読み込めませんでした。"; gmRefreshMap(); return; }
 
   /* 名前 → 団体コード（経県値シートの全市区町村を辞書として使う） */
   const nameIdx={}; KK.rows.forEach(r=>{ if(r.code && r.pref) nameIdx[r.pref+"\u0001"+r.name]=r.code; });
@@ -1181,9 +1195,10 @@ async function loadGourmet(){
   const noMap=GM.list.filter(r=>!r.code).length;
   GM.note = noMap ? `地図に載せられなかったお店が ${noMap} 軒あります（都道府県名・市区町村名を確認してください）。` : "";
 
-  if(!GM.list.length){ document.getElementById("gm-hero").innerHTML=errBox("まだ記録がありません。"); return; }
+  if(!GM.list.length){ document.getElementById("gm-hero").innerHTML=errBox("まだ記録がありません。"); GM.wait="まだ記録がありません。"; gmRefreshMap(); return; }
+  GM.wait="";
   gmRenderHero(); gmRenderYears();
-  if(KK.mode==="gourmet" && KK.ready){ kkRenderNation(); if(document.getElementById("kk-svg")) kkRenderPref(); }
+  gmRefreshMap();
 }
 
 function gmRenderHero(){
@@ -1225,6 +1240,11 @@ function gmRenderYears(){
 
 /* 全国タイル（グルメ版）：都道府県ごとの軒数 */
 function gmRenderNation(){
+  if(GM.wait){
+    document.getElementById("kk-nation-stats").innerHTML="";
+    document.getElementById("kk-nation").innerHTML=`<div class="loading">${escHtml(GM.wait)}</div>`;
+    return;
+  }
   const prefs=Object.keys(GM.byPref).length, munis=Object.keys(GM.byCode).length;
   document.getElementById("kk-nation-stats").innerHTML=`
     <div class="stat-chip">お店 <strong>${nf(GM.list.length)}</strong> 軒</div>
