@@ -343,7 +343,7 @@ details.kk-group[open] summary::after{content:"－";}
 .mlist-bar.gm span{background:#ea7a3b;}
 .gm-genre-name{font-size:13px;}
 .kk-chip-n{display:inline-block;margin-left:5px;font-size:10px;font-weight:800;color:#b8401c;}
-.kk-leg.static{cursor:default;}
+.kk-leg.static,.kk-leg.static:hover{cursor:default;background:var(--bg);}
 .gm-pref-legend{margin-top:10px;}
 .gm-shops{list-style:none;margin-top:10px;display:flex;flex-direction:column;}
 .gm-shops li{padding:9px 0;border-top:.5px solid var(--border);}
