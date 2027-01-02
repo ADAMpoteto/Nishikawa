@@ -1080,7 +1080,7 @@ function kkRenderPref(){
     <button type="button" class="kk-leg${KK.filter===l.lv?" active":""}" data-lv="${l.lv}" aria-pressed="${KK.filter===l.lv}" title="${l.note}">
       <span class="kk-sw" style="background:${l.color}"></span>${l.tag}<span class="kk-leg-n">${count[l.lv]}</span>
     </button>`).join("");
-  document.querySelectorAll(".kk-leg").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#kk-legend .kk-leg").forEach(b=>b.onclick=()=>{
     const lv=Number(b.dataset.lv);
     KK.filter = KK.filter===lv ? null : lv;
     kkRenderPref();
@@ -1146,7 +1146,6 @@ const GM_LEVELS=[
   {lv:0, label:"0軒",     tag:"0軒",     note:"まだ食べていない", color:"#ffffff"}
 ];
 const gmBucket=n=> n>=30?5 : n>=10?4 : n>=5?3 : n>=2?2 : n>=1?1 : 0;
-const gmPrefBucket=n=> n>=50?4 : n>=20?3 : n>=5?2 : n>=1?1 : 0;
 const GM={ list:[], byCode:{}, byPref:{}, note:"" };
 
 function gmParseYM(s){ const m=String(s||"").match(/(\d{4})\D+(\d{1,2})/); return m?new Date(+m[1], +m[2]-1, 1):null; }
@@ -1235,13 +1234,13 @@ function gmRenderNation(){
     <div class="kk-region">
       <div class="kk-region-name">${rg}</div>
       <div class="kk-tiles">${KK_PREFS.slice(a,b).map(([p])=>{
-        const n=(GM.byPref[p]||[]).length, l=kkByLv(gmPrefBucket(n));
+        const n=(GM.byPref[p]||[]).length, l=kkByLv(gmBucket(n));
         return `<button type="button" class="kk-tile${p===KK.pref?" active":""}" data-pref="${p}" aria-label="${p}：${n}軒">
           <span class="kk-sw" style="background:${l.color}"></span><span class="kk-tile-name">${p}</span><span class="kk-tile-n">${n?n+"軒":"-"}</span>
         </button>`; }).join("")}</div>
     </div>`).join("")
-    + `<div class="kk-legend gm-pref-legend" aria-hidden="true">${[[1,"1〜4軒"],[2,"5〜19軒"],[3,"20〜49軒"],[4,"50軒〜"]].map(([lv,t])=>
-        `<span class="kk-leg static"><span class="kk-sw" style="background:${kkByLv(lv).color}"></span>${t}</span>`).join("")}</div>`;
+    + `<div class="kk-legend gm-pref-legend" aria-hidden="true">${GM_LEVELS.slice().reverse().filter(l=>l.lv>0).map(l=>
+        `<span class="kk-leg static"><span class="kk-sw" style="background:${l.color}"></span>${l.tag}</span>`).join("")}</div>`;
   document.querySelectorAll(".kk-tile").forEach(b=>b.onclick=()=>{
     kkShowPref(b.dataset.pref);
     const a=document.getElementById("kk-pref-anchor"), nav=document.querySelector("nav");
