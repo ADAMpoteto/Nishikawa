@@ -1138,13 +1138,14 @@ const URL_GOURMET = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS5OcNhfxyK
 
 /* 市区町村の色分け（軒数）。経県値と見分けがつくよう、食べ物らしい橙系 */
 const GM_LEVELS=[
-  {lv:4, label:"10軒〜",  tag:"10軒〜",  note:"10軒以上", color:"#b8401c"},
-  {lv:3, label:"5〜9軒",  tag:"5〜9軒",  note:"5〜9軒",   color:"#ea7a3b"},
-  {lv:2, label:"2〜4軒",  tag:"2〜4軒",  note:"2〜4軒",   color:"#f8b765"},
-  {lv:1, label:"1軒",     tag:"1軒",     note:"1軒",      color:"#fde1ad"},
+  {lv:5, label:"30軒〜",  tag:"30軒〜",  note:"30軒以上", color:"#5e1a10"},
+  {lv:4, label:"10〜29軒",tag:"10〜29軒",note:"10〜29軒", color:"#ad3615"},
+  {lv:3, label:"5〜9軒",  tag:"5〜9軒",  note:"5〜9軒",   color:"#e06c2b"},
+  {lv:2, label:"2〜4軒",  tag:"2〜4軒",  note:"2〜4軒",   color:"#f5aa48"},
+  {lv:1, label:"1軒",     tag:"1軒",     note:"1軒",      color:"#fcd88f"},
   {lv:0, label:"0軒",     tag:"0軒",     note:"まだ食べていない", color:"#ffffff"}
 ];
-const gmBucket=n=> n>=10?4 : n>=5?3 : n>=2?2 : n>=1?1 : 0;
+const gmBucket=n=> n>=30?5 : n>=10?4 : n>=5?3 : n>=2?2 : n>=1?1 : 0;
 const gmPrefBucket=n=> n>=50?4 : n>=20?3 : n>=5?2 : n>=1?1 : 0;
 const GM={ list:[], byCode:{}, byPref:{}, note:"" };
 
